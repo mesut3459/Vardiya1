@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>Vardiyam – D Ekibi</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #161922;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --sabah: #f5b433;
+      --aksam: #3b82f6;
+      --gece: #991b1b;
+      --izin: #f9fafb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 480px; margin: 0 auto; }
+    .top-card { background: var(--card); border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border: 1px solid #262b38; }
+    .top-card small { color: var(--muted); font-size: 12px; display: block; }
+    .top-card strong { font-size: 16px; }
+    .badge { background: #262b38; color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .header h1 { font-size: 22px; font-weight: 800; }
+    .controls { display: flex; gap: 6px; align-items: center; }
+    button, select { background: var(--card); color: var(--text); border: 1px solid #2d3446; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .team-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .days-head, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .days-head div { text-align: center; font-size: 12px; color: var(--muted); font-weight: 600; padding-bottom: 4px; }
+    .cell { aspect-ratio: 1 / 1; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; cursor: pointer; position: relative; }
+    .cell .num { font-size: 16px; line-height: 1.1; }
+    .cell .lbl { font-size: 10px; font-weight: 600; margin-top: 2px; }
+    .cell.sabah { background: var(--sabah); color: #111827; }
+    .cell.aksam { background: var(--aksam); color: #fff; }
+    .cell.gece { background: var(--gece); color: #fff; }
+    .cell.izin { background: var(--izin); color: #111827; }
+    .cell.other { opacity: 0.4; }
+    .cell.today { outline: 2.5px solid #fff; outline-offset: -3px; }
+    .cell.today::after { content: ""; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; background: #111827; border-radius: 50%; }
+    .legend { display: flex; justify-content: center; gap: 14px; margin-top: 14px; font-size: 12px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    #installBtn { display: none; width: 100%; margin-top: 14px; padding: 12px; background: #e11d48; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="top-card">
+    <div>
+      <small>Sıradaki vardiya</small>
+      <strong id="nextDate">-</strong>
+    </div>
+    <span class="badge" id="nextShift">-</span>
+  </div>
+
+  <div class="team-row">
+    <span style="font-size:13px;color:var(--muted);">Ekip Seçimi</span>
+    <select id="teamSelect">
+      <option value="0">D1 Ekibi</option>
+      <option value="1">D2 Ekibi</option>
+      <option value="2" selected>D3 Ekibi</option>
+      <option value="3">D4 Ekibi</option>
+      <option value="4">D5 Ekibi</option>
+      <option value="5">D6 Ekibi</option>
+    </select>
+  </div>
+
+  <div class="header">
+    <h1 id="monthTitle">Ocak 2027</h1>
+    <div class="controls">
+      <button id="todayBtn">Bugün</button>
+      <button id="prevBtn">&lt;</button>
+      <button id="nextBtn">&gt;</button>
+    </div>
+  </div>
+
+  <div class="days-head">
+    <div>Pzt</div><div>Sal</div><div>Çar</div><div>Per</div><div>Cum</div><div>Cmt</div><div>Paz</div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:var(--sabah)"></i>Sabah</span>
+    <span><i class="dot" style="background:var(--aksam)"></i>Akşam</span>
+    <span><i class="dot" style="background:var(--gece)"></i>Gece</span>
+    <span><i class="dot" style="background:var(--izin)"></i>İzin</span>
+  </div>
+
+  <button id="installBtn">Uygulamayı Telefona Yükle</button>
+
+  <script>
+    const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+    const DAYS = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+    const BASE = ["07-15","07-15","15-23","15-23","23-07","23-07","İzin","İzin"];
+    const EXTRA_OFF = { 0: [0, 21], 1: [8, 29], 2: [16, 37], 3: [24, 45], 4: [5, 32], 5: [13, 40] };
+    const ANCHOR = new Date(2027, 0, 1);
+
+    let viewYear = 2027, viewMonth = 0;
+    let team = parseInt(localStorage.getItem('vardiyam_team') ?? '2', 10);
+    let overrides = JSON.parse(localStorage.getItem('vardiyam_overrides') || '{}');
+
+    const teamSelect = document.getElementById('teamSelect');
+    teamSelect.value = team;
+
+    function keyOf(d) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function getShift(d) {
+      const k = keyOf(d);
+      if (overrides[k]) return overrides[k];
+      const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - ANCHOR) / 86400000);
+      const idx = ((diff % 48) + 48) % 48;
+      if (EXTRA_OFF[team].includes(idx)) return 'İzin';
+      return BASE[idx % 8];
+    }
+
+    function clsOf(s) {
+      if (s === '07-15') return 'sabah';
+      if (s === '15-23') return 'aksam';
+      if (s === '23-07') return 'gece';
+      return 'izin';
+    }
+
+    function renderNext() {
+      const now = new Date();
+      for (let i = 0; i < 10; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+        const s = getShift(d);
+        if (s !== 'İzin') {
+          document.getElementById('nextDate').textContent = `${d.getDate()} ${MONTHS[d.getMonth()]} ${DAYS[d.getDay()]}`;
+          document.getElementById('nextShift').textContent = s;
+          return;
+        }
+      }
+    }
+
+    function render() {
+      document.getElementById('monthTitle').textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      const first = new Date(viewYear, viewMonth, 1);
+      const startOffset = (first.getDay() + 6) % 7;
+      const start = new Date(viewYear, viewMonth, 1 - startOffset);
+      const todayKey = keyOf(new Date());
+
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        const s = getShift(d);
+        const cell = document.createElement('div');
+        cell.className = `cell ${clsOf(s)}` + (d.getMonth() !== viewMonth ? ' other' : '') + (keyOf(d) === todayKey ? ' today' : '');
+        cell.innerHTML = `<span class="num">${d.getDate()}</span><span class="lbl">${s}</span>`;
+        cell.onclick = () => {
+          const order = ['07-15','15-23','23-07','İzin'];
+          const next = order[(order.indexOf(s) + 1) % order.length];
+          overrides[keyOf(d)] = next;
+          localStorage.setItem('vardiyam_overrides', JSON.stringify(overrides));
+          render();
+          renderNext();
+        };
+        grid.appendChild(cell);
+      }
+    }
+
+    teamSelect.onchange = (e) => {
+      team = parseInt(e.target.value, 10);
+      localStorage.setItem('vardiyam_team', team);
+      render();
+      renderNext();
+    };
+    document.getElementById('prevBtn').onclick = () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } render(); };
+    document.getElementById('nextBtn').onclick = () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } render(); };
+    document.getElementById('todayBtn').onclick = () => { const n = new Date(); viewYear = n.getFullYear(); viewMonth = n.getMonth(); render(); };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'block';
+    });
+    installBtn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    };
+
+    render();
+    renderNext();
+  </script>
+</body>
+</html>
