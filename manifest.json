@@ -1,0 +1,17 @@
+{
+  "name": "Vardiyam – D Ekibi",
+  "short_name": "Vardiyam",
+  "description": "2027 D Ekibi (D1–D6) vardiya takvimi",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
